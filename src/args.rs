@@ -20,7 +20,7 @@ pub fn get_args() -> Result<Args> {
     return Err(eyre!("File \"{}\" does not exist", &args.file));
   }
 
-  if !args.file.ends_with("wav") && !args.file.ends_with("wav") {
+  if !args.file.to_lowercase().ends_with("wav") {
     return Err(eyre!("File \"{}\" may not be a WAV file", &args.file));
   }
 

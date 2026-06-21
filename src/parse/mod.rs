@@ -1,11 +1,26 @@
 mod riff_chunk;
-pub use riff_chunk::RiffChunk;
+pub use riff_chunk::{Ds64Chunk, RiffChunk};
 
 mod data_chunk;
 pub use data_chunk::DataChunk;
 
 mod fmt_chunk;
 pub use fmt_chunk::FmtChunk;
+
+mod fact_chunk;
+pub use fact_chunk::FactChunk;
+
+mod cue_chunk;
+pub use cue_chunk::CueChunk;
+
+mod smpl_chunk;
+pub use smpl_chunk::SmplChunk;
+
+mod inst_chunk;
+pub use inst_chunk::InstChunk;
+
+mod bext_chunk;
+pub use bext_chunk::BextChunk;
 
 mod id3v2_chunk;
 pub use id3v2_chunk::ID3v2Chunk;

@@ -1,8 +1,8 @@
 use std::fmt::Display;
 
 use crate::parse::{
-    get_compression_code_str, DataChunk, FmtChunk, ID3v2Chunk, ListInfoChunk, RiffChunk,
-    UnknownChunk,
+    get_compression_code_str, BextChunk, CueChunk, DataChunk, Ds64Chunk, FactChunk, FmtChunk,
+    ID3v2Chunk, InstChunk, ListInfoChunk, RiffChunk, SmplChunk, UnknownChunk,
 };
 use crate::print_utils::get_rows_string;
 use owo_colors::OwoColorize;
@@ -10,7 +10,10 @@ use owo_colors::OwoColorize;
 impl Display for RiffChunk {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let rows = vec![
-            ("chunk id", "'RIFF'".blue().to_string()),
+            (
+                "chunk id",
+                format!("'{}'", self.form_type).blue().to_string(),
+            ),
             (
                 "size of file (in bytes)",
                 self.file_size.green().to_string(),
@@ -153,6 +156,136 @@ impl Display for ID3v2Chunk {
 }
 
 
+impl Display for Ds64Chunk {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut rows = vec![
+            ("chunk id", "'ds64'".blue().to_string()),
+            ("size of ds64 chunk (in bytes)", self.chunk_size.green().to_string()),
+            ("riff size (64-bit)", self.riff_size.to_string()),
+            ("data size (64-bit)", self.data_size.to_string()),
+            ("sample count", self.sample_count.to_string()),
+            ("size table entries", self.table_length.to_string()),
+        ];
+        for entry in &self.table {
+            rows.push(("table entry", format!("{}: {}", entry.chunk_id, entry.chunk_size)));
+        }
+        write!(f, "{}", get_rows_string(rows))?;
+        Ok(())
+    }
+}
+
+impl Display for FactChunk {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let rows = vec![
+            ("chunk id", "'fact'".blue().to_string()),
+            ("size of fact chunk (in bytes)", self.chunk_size.green().to_string()),
+            ("sample length (per channel)", self.sample_length.to_string()),
+        ];
+        write!(f, "{}", get_rows_string(rows))?;
+        Ok(())
+    }
+}
+
+impl Display for CueChunk {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut rows = vec![
+            ("chunk id".to_string(), "'cue '".blue().to_string()),
+            ("size of cue chunk (in bytes)".to_string(), self.chunk_size.green().to_string()),
+            ("number of cue points".to_string(), self.num_cue_points.to_string()),
+        ];
+        for cue in &self.cue_points {
+            rows.push((
+                format!("cue #{}", cue.id),
+                format!("position {} (in '{}')", cue.position, cue.data_chunk_id),
+            ));
+        }
+        write!(f, "{}", get_rows_string(rows))?;
+        Ok(())
+    }
+}
+
+impl Display for SmplChunk {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut rows = vec![
+            ("chunk id".to_string(), "'smpl'".blue().to_string()),
+            ("size of smpl chunk (in bytes)".to_string(), self.chunk_size.green().to_string()),
+            ("MIDI unity note".to_string(), self.midi_unity_note.to_string()),
+            ("MIDI pitch fraction".to_string(), self.midi_pitch_fraction.to_string()),
+            ("sample period (ns)".to_string(), self.sample_period.to_string()),
+            ("number of loops".to_string(), self.num_sample_loops.to_string()),
+        ];
+        for lp in &self.loops {
+            let kind = match lp.loop_type {
+                0 => "forward",
+                1 => "ping-pong",
+                2 => "backward",
+                _ => "?",
+            };
+            rows.push((
+                format!("loop #{}", lp.id),
+                format!(
+                    "{} samples {}..{} ({} plays)",
+                    kind, lp.start, lp.end, lp.play_count
+                ),
+            ));
+        }
+        write!(f, "{}", get_rows_string(rows))?;
+        Ok(())
+    }
+}
+
+impl Display for InstChunk {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let rows = vec![
+            ("chunk id", "'inst'".blue().to_string()),
+            ("size of inst chunk (in bytes)", self.chunk_size.green().to_string()),
+            ("unshifted note (MIDI)", self.unshifted_note.to_string()),
+            ("fine tune (cents)", self.fine_tune.to_string()),
+            ("gain (dB)", self.gain.to_string()),
+            ("note range", format!("{}..{}", self.low_note, self.high_note)),
+            ("velocity range", format!("{}..{}", self.low_velocity, self.high_velocity)),
+        ];
+        write!(f, "{}", get_rows_string(rows))?;
+        Ok(())
+    }
+}
+
+impl Display for BextChunk {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut rows = vec![
+            ("chunk id", "'bext'".blue().to_string()),
+            ("size of bext chunk (in bytes)", self.chunk_size.green().to_string()),
+            ("description", self.description.clone()),
+            ("originator", self.originator.clone()),
+            ("originator reference", self.originator_reference.clone()),
+            ("origination date", self.origination_date.clone()),
+            ("origination time", self.origination_time.clone()),
+            ("time reference (samples)", self.time_reference().to_string()),
+            ("BWF version", self.version.to_string()),
+        ];
+        // EBU R128 loudness is only meaningful from version 2 onward.
+        if self.version >= 2 {
+            rows.push((
+                "integrated loudness (LUFS)",
+                format!("{:.2}", self.loudness_value as f64 / 100.0),
+            ));
+            rows.push((
+                "loudness range (LU)",
+                format!("{:.2}", self.loudness_range as f64 / 100.0),
+            ));
+            rows.push((
+                "max true peak (dBTP)",
+                format!("{:.2}", self.max_true_peak_level as f64 / 100.0),
+            ));
+        }
+        if !self.coding_history.is_empty() {
+            rows.push(("coding history", self.coding_history.clone()));
+        }
+        write!(f, "{}", get_rows_string(rows))?;
+        Ok(())
+    }
+}
+
 fn as_maybe_utf8(bytes: Vec<u8>) -> String {
     let mut result = Vec::new();
     let mut seen_null_byte = false;
@@ -171,9 +304,7 @@ fn as_maybe_utf8(bytes: Vec<u8>) -> String {
 
     result
         .split(|x| *x == 0)
-        .collect::<Vec<&[u8]>>()
-        .into_iter()
-        .map(|x| String::from_utf8(x.to_vec()).unwrap())
+        .map(|x| String::from_utf8_lossy(x).into_owned())
         .collect::<Vec<String>>()
         .join(&" ...\\0 ".dimmed().to_string())
 }

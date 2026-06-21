@@ -20,6 +20,7 @@ pub struct ListInfoChunk {
 pub struct ListInfoSubChunk {
     #[br(map = |x: [u8; 4]| String::from_utf8(x.to_vec()).unwrap())]
     pub info_id: String,
+    #[allow(dead_code)]
     pub chunk_size: u32,
 
     #[br(
