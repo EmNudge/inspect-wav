@@ -8,6 +8,15 @@ pub fn print_position<T>(cursor: &Cursor<T>) {
     );
 }
 
+// Print a titled table (used for the derived analysis / validation sections).
+pub fn print_analysis_section(title: &str, rows: Vec<(String, String)>) {
+    if rows.is_empty() {
+        return;
+    }
+    println!("{}", title.bold());
+    println!("{}\n", get_rows_string(rows));
+}
+
 pub fn get_rows_string(rows: Vec<(impl ToString, impl ToString)>) -> String {
     let string_rows: Vec<(String, String)> = rows
         .iter()

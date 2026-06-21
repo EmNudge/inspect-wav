@@ -39,16 +39,20 @@ pub struct ID3v2Chunk {
 #[derive(Debug, BinRead)]
 #[br(big)]
 pub struct ID3v2XHeaderSubChunk {
+    #[allow(dead_code)]
     pub chunk_size: u32,
 
     // only 1 bit is used (waste of space, honestly)
     // it defines if 4 bytes of CRC data is appended to the xheader
+    #[allow(dead_code)]
     pub extended_flags: u16,
 
     // no clue
+    #[allow(dead_code)]
     pub padding_size: u32,
 
     #[br(count = chunk_size)]
+    #[allow(dead_code)]
     pub data: Vec<u8>,
 }
 #[derive(Debug, BinRead)]
@@ -57,7 +61,9 @@ pub struct ID3v2TagSubChunk {
     #[br(map = |s: [u8; 4]| String::from_utf8(s.to_vec()).unwrap())]
     pub frame_id: String,
 
+    #[allow(dead_code)]
     pub frame_size: u32,
+    #[allow(dead_code)]
     pub flags: u16,
 
     #[br(
